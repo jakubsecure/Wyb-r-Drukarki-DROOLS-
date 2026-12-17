@@ -1,0 +1,663 @@
+package com.sample.rules
+ 
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+global com.sample.DroolsTest.DialogGUI gui;
+ 
+declare UserPreference
+    category : String
+    value : String
+end
+
+declare Recommendation
+    printerName : String
+end 
+
+rule "Ask Start Question"
+    when
+        not UserPreference(category == "main_question")
+    then
+    	List options = Arrays.asList(
+            "Ultra High Print Quality",
+            "Moddability",
+            "Ease of Use",
+            "Big Build Volume",
+            "Portability"
+        );
+        String answear = gui.AskOneChoice("The thing I want the most is...", options);
+        insert(new UserPreference("main_question", answear));
+end
+
+// ------------------------------------ Ultra High Print Quality ------------------------------------
+rule "Ask if affordability is needed"
+    when
+        UserPreference(category == "main_question", value in ("Ultra High Print Quality", "Moddability", "Ease of Use", "Big Build Volume"))
+        not UserPreference(category == "affordability")
+    then
+        List options = Arrays.asList("Yes", "No");
+        String answear = gui.AskOneChoice("Do you also need affordability?", options);
+        insert(new UserPreference("affordability", answear));
+end
+
+rule "Recommend Ultimaker2"
+	when
+		UserPreference(category == "main_question", value == "Ultra High Print Quality")
+		UserPreference(category == "affordability", value == "No")
+	then
+		insert(new Recommendation("Ultimaker2"));
+end
+
+rule "Ask if dual extrusion is needed"
+    when
+        UserPreference(category == "main_question", value == "Ultra High Print Quality")
+        UserPreference(category == "affordability", value == "Yes")
+        not UserPreference(category == "dual_extruder")
+    then
+        List options = Arrays.asList("Yes", "No");
+        String answear = gui.AskOneChoice("Do you need dual extrusion?", options);
+        insert(new UserPreference("dual_extruder", answear));
+end
+
+rule "Recommend Deezmaker Duo"
+	when
+		UserPreference(category == "main_question", value == "Ultra High Print Quality")
+		UserPreference(category == "affordability", value == "Yes")
+		UserPreference(category == "dual_extruder", value == "Yes")
+	then
+		insert(new Recommendation("Deezmaker Bulkobot v2 Duo"));
+end
+
+rule "Recommend Deezmaker Standard"
+	when
+		UserPreference(category == "main_question", value == "Ultra High Print Quality")
+		UserPreference(category == "affordability", value == "Yes")
+		UserPreference(category == "dual_extruder", value == "No")
+	then
+		insert(new Recommendation("Deezmaker Bulkobot v2"));
+end
+
+// ------------------------------------ Moddability ------------------------------------
+
+rule "Ask preference on kit or assembled"
+    when
+        UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value in ("Yes", "No"))
+        not UserPreference(category == "kit_or_assembled")
+    then
+        List options = Arrays.asList("Kit", "Assembled");
+        String answear = gui.AskOneChoice("DIY kit or assembled machine", options);
+        insert(new UserPreference("kit_or_assembled", answear));
+end
+
+rule "Recommend Robo3D"
+	when
+		UserPreference(category == "main_question", value == "Moddability")
+		UserPreference(category == "affordability", value == "Yes")
+		UserPreference(category == "kit_or_assembled", value == "Assembled")
+	then
+		insert(new Recommendation("Robo3D"));
+end
+
+rule "Ask about volume or speed"
+    when
+        UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+        not UserPreference(category == "volume_or_speed")
+    then
+        List options = Arrays.asList("Speed", "Build volume");
+        String answear = gui.AskOneChoice("DIY kit or assembled machine", options);
+        insert(new UserPreference("volume_or_speed", answear));
+end
+
+rule "Recommend Velleman"
+	when
+		UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+        UserPreference(category == "volume_or_speed", value == "Speed")
+	then
+		insert(new Recommendation("Velleman K8200"));
+end
+
+rule "Ask how much volume"
+    when
+        UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+        UserPreference(category == "volume_or_speed", value == "Build volume")
+        not UserPreference(category == "how_much_volume")
+    then
+        List options = Arrays.asList("A little more", "A LOT more");
+        String answear = gui.AskOneChoice("A little bit more build volume or a LOT more build volume?", options);
+        insert(new UserPreference("how_much_volume", answear));
+end
+
+rule "Recommend Rigidbot Big"
+	when
+		UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+        UserPreference(category == "volume_or_speed", value == "Build volume")
+        UserPreference(category == "how_much_volume", value == "A LOT more")
+	then
+		insert(new Recommendation("Rigidbot Big"));
+end
+
+rule "Ask community or company support"
+    when
+        UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+        UserPreference(category == "volume_or_speed", value == "Build volume")
+        UserPreference(category == "how_much_volume", value == "A little more")
+        not UserPreference(category == "community_company")
+    then
+        List options = Arrays.asList("Community", "Company");
+        String answear = gui.AskOneChoice("Would you rather have better company support or better community support?", options);
+        insert(new UserPreference("community_company", answear));
+end
+
+rule "Recommend Rigidbot Regular"
+	when
+		UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+        UserPreference(category == "volume_or_speed", value == "Build volume")
+        UserPreference(category == "how_much_volume", value == "A little more")
+        UserPreference(category == "community_company", value == "Community")
+	then
+		insert(new Recommendation("Rigidbot Regular"));
+end
+
+rule "Recommend Printbot"
+	when
+		UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+        UserPreference(category == "volume_or_speed", value == "Build volume")
+        UserPreference(category == "how_much_volume", value == "A little more")
+        UserPreference(category == "community_company", value == "Company")
+	then
+		insert(new Recommendation("Printbot Metal Plus"));
+end
+
+// ----------- NO AFFORDABILITY -----------
+
+rule "Recommend Lulzbot TAZ"
+	when
+		UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "kit_or_assembled", value == "Assembled")
+	then
+		insert(new Recommendation("Lulzbot TAZ 4"));
+end
+
+rule "Recommend Lulzbot KITTAZ"
+	when
+		UserPreference(category == "main_question", value == "Moddability")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+	then
+		insert(new Recommendation("Lulzbot KITTAZ"));
+end
+
+// ------------------------------------ Ease of Use ------------------------------------
+
+rule "Ask if opposed to MakerBot"
+    when
+        UserPreference(category == "main_question", value in ("Ease of Use", "Big Build Volume"))
+        UserPreference(category == "affordability", value == "No")
+        not UserPreference(category == "opposed_to_makerbot")
+    then
+        List options = Arrays.asList("Yes", "No");
+        String answer = gui.AskOneChoice("Are you opposed to the idea of having a MakerBot?", options);
+        insert(new UserPreference("opposed_to_makerbot", answer));
+end
+
+rule "Recommend MakerBot Replicator 2"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "opposed_to_makerbot", value == "No")
+    then
+        insert(new Recommendation("MakerBot Replicator 2"));
+end
+
+rule "Ask about MakerBot clone"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "opposed_to_makerbot", value == "Yes")
+        not UserPreference(category == "makerbot_clone")
+    then
+        List options = Arrays.asList("That's fine!", "No way!");
+        String answer = gui.AskOneChoice("How about a MakerBot clone?", options);
+        insert(new UserPreference("makerbot_clone", answer));
+end
+
+rule "Recommend Flashforge Creator"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "opposed_to_makerbot", value == "Yes")
+        UserPreference(category == "makerbot_clone", value == "That's fine!")
+    then
+        insert(new Recommendation("Flashforge Creator"));
+end
+
+rule "Ask if dual extruder is needed"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "makerbot_clone", value == "No way!")
+        not UserPreference(category == "dual_extruder")
+    then
+        List options = Arrays.asList("Yes", "No");
+        String answer = gui.AskOneChoice("Do you need a dual extruder?", options);
+        insert(new UserPreference("dual_extruder", answer));
+end
+
+rule "Ask to make a pick"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "makerbot_clone", value == "No way!")
+        UserPreference(category == "dual_extruder", value == "No")
+        not UserPreference(category == "pick")
+    then
+        List options = Arrays.asList("SeeMeCNC Orion Delta", "Airwolf HDX", "Leapfrog Creatr");
+        String answer = gui.AskOneChoice("Make your pick. These three have different built volumes and are priced respectively.", options);
+        insert(new UserPreference("pick", answer));
+end
+
+rule "Recommend SeeMeCNC Orion Delta"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "makerbot_clone", value == "No way!")
+        UserPreference(category == "dual_extruder", value == "No")
+        UserPreference(category == "pick", value == "SeeMeCNC Orion Delta")
+    then
+        insert(new Recommendation("SeeMeCNC Orion Delta"));
+end
+
+rule "Recommend Airwolf HDX"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "makerbot_clone", value == "No way!")
+        UserPreference(category == "dual_extruder", value == "No")
+        UserPreference(category == "pick", value == "Airwolf HDX")
+    then
+        insert(new Recommendation("Airwolf HDX"));
+end
+
+rule "Recommend Leapfrog Creatr"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "makerbot_clone", value == "No way!")
+        UserPreference(category == "dual_extruder", value == "No")
+        UserPreference(category == "pick", value == "Leapfrog Creatr")
+    then
+        insert(new Recommendation("Leapfrog Creatr"));
+end
+
+rule "Ask about triple extruder"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "makerbot_clone", value == "No way!")
+        UserPreference(category == "dual_extruder", value == "Yes")
+        not UserPreference(category == "triple_extruder")
+    then
+        List options = Arrays.asList("Cool", "Eh.");
+        String answer = gui.AskOneChoice("How does a triple extruder sound?", options);
+        insert(new UserPreference("triple_extruder", answer));
+end
+
+rule "Recommend 3D Systems CubePro Trio"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "makerbot_clone", value == "No way!")
+        UserPreference(category == "dual_extruder", value == "Yes")
+        UserPreference(category == "triple_extruder", value == "Cool")
+    then
+        insert(new Recommendation("3D Systems CubePro Trio"));
+end
+
+rule "Ask if big build volume is needed"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "makerbot_clone", value == "No way!")
+        UserPreference(category == "dual_extruder", value == "Yes")
+        UserPreference(category == "triple_extruder", value == "Eh.")
+        not UserPreference(category == "big_build_volume")
+    then
+        List options = Arrays.asList("Yes", "No");
+        String answer = gui.AskOneChoice("So then just a dual extruder. Do you need a big build volume?", options);
+        insert(new UserPreference("big_build_volume", answer));
+end
+
+rule "Recommend Leapfrog Creatr XL"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "triple_extruder", value == "Eh.")
+        UserPreference(category == "big_build_volume", value == "Yes")
+    then
+        insert(new Recommendation("Leapfrog Creatr XL"));
+end
+
+rule "Recommend Leapfrog Creatr HS"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "triple_extruder", value == "Eh.")
+        UserPreference(category == "big_build_volume", value == "No")
+    then
+        insert(new Recommendation("Leapfrog Creatr HS"));
+end
+
+// ----------- YES AFFORDABILITY -----------
+
+rule "Ask Ease of use vs Build volume"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        not UserPreference(category == "ease_vs_volume")
+    then
+        List options = Arrays.asList("Ease of use", "Build volume");
+        String answer = gui.AskOneChoice("Would you rather have more ease of use or more build volume?", options);
+        insert(new UserPreference("ease_vs_volume", answer));
+end
+
+rule "Recommend Dremel Ideabuilder"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "ease_vs_volume", value == "Ease of use")
+    then
+        insert(new Recommendation("Dremel Ideabuilder"));
+end
+
+rule "Ask if open source printer is wanted"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "ease_vs_volume", value == "Build volume")
+        not UserPreference(category == "open_source")
+    then
+        List options = Arrays.asList("Yes", "No / I don't care");
+        String answer = gui.AskOneChoice("Do you want an open source printer?", options);
+        insert(new UserPreference("open_source", answer));
+end
+
+rule "Ask if dual extruder is needed (Ease of use)"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value in ("Yes", "No / I don't care"))
+        not UserPreference(category == "dual_extruder")
+    then
+        List options = Arrays.asList("Yes", "No");
+        String answer = gui.AskOneChoice("Do you need a dual extruder?", options);
+        insert(new UserPreference("dual_extruder", answer));
+end
+
+// ----------- YES OPEN SOURCE RULES ----------------
+
+rule "Recommend Solidoodle 4"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value == "Yes")
+        UserPreference(category == "dual_extruder", value == "No")
+    then
+        insert(new Recommendation("Solidoodle 4"));
+end
+
+rule "Ask if big build volume is needed (Ease of use)"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value == "Yes")
+        UserPreference(category == "dual_extruder", value == "Yes")
+        not UserPreference(category == "big_build_volume")
+    then
+        List options = Arrays.asList("Yes", "No");
+        String answer = gui.AskOneChoice("Do you need a big build volume?", options);
+        insert(new UserPreference("big_build_volume", answer));
+end
+
+rule "Recommend Solidoodle Workbench"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value == "Yes")
+        UserPreference(category == "dual_extruder", value == "Yes")
+        UserPreference(category == "big_build_volume", value == "Yes")
+    then
+        insert(new Recommendation("Solidoodle Workbench"));
+end
+
+rule "Recommend Solidoodle Workbench Apprentice"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value == "Yes")
+        UserPreference(category == "dual_extruder", value == "Yes")
+        UserPreference(category == "big_build_volume", value == "No")
+    then
+        insert(new Recommendation("Solidoodle Workbench Apprentice"));
+end
+
+// ------------- NO OPEN SOURCE (CLOSED SOURCE) ----------------
+
+rule "Recommend XYZPrinting DaVinci 2.0"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value == "No / I don't care")
+        UserPreference(category == "dual_extruder", value == "Yes")
+    then
+        insert(new Recommendation("XYZPrinting DaVinci 2.0"));
+end
+
+rule "Ask about built in 3D scanner"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value == "No / I don't care")
+        UserPreference(category == "dual_extruder", value == "No")
+        not UserPreference(category == "built_in_scanner")
+    then
+        List options = Arrays.asList("Cool!", "Eh.");
+        String answer = gui.AskOneChoice("How does a built in 3D scanner sound?", options);
+        insert(new UserPreference("built_in_scanner", answer));
+end
+
+rule "Recommend XYZPrinting DaVinci 1.0 AiO"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value == "No / I don't care")
+        UserPreference(category == "dual_extruder", value == "No")
+        UserPreference(category == "built_in_scanner", value == "Cool!")
+    then
+        insert(new Recommendation("XYZPrinting DaVinci 1.0 AiO"));
+end
+
+rule "Recommend XYZPrinting DaVinci 1.0"
+    when
+        UserPreference(category == "main_question", value == "Ease of Use")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "open_source", value == "No / I don't care")
+        UserPreference(category == "dual_extruder", value == "No")
+        UserPreference(category == "built_in_scanner", value == "Eh.")
+    then
+        insert(new Recommendation("XYZPrinting DaVinci 1.0"));
+end
+
+
+// ------------------------------------ Big Build Volume ------------------------------------
+
+rule "Ask Big vs REALLY BIG"
+    when
+        UserPreference(category == "main_question", value == "Big Build Volume")
+        UserPreference(category == "affordability", value == "Yes")
+        not UserPreference(category == "volume_size")
+    then
+        List options = Arrays.asList("Big", "REALLY BIG");
+        String answer = gui.AskOneChoice("Do you want big build volume, or REALLY BIG build volume?", options);
+        insert(new UserPreference("volume_size", answer));
+end
+
+rule "Recommend Rigidbot Big (Big Build Volume)"
+    when
+        UserPreference(category == "main_question", value == "Big Build Volume")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "volume_size", value == "Big")
+    then
+        insert(new Recommendation("Rigidbot Big"));
+end
+
+rule "Ask DIY kit or assembled (Big Build Volume)"
+    when
+        UserPreference(category == "main_question", value == "Big Build Volume")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "volume_size", value == "REALLY BIG")
+        not UserPreference(category == "kit_or_assembled")
+    then
+        List options = Arrays.asList("Assembled", "Kit");
+        String answer = gui.AskOneChoice("DIY kit or assembled machine?", options);
+        insert(new UserPreference("kit_or_assembled", answer));
+end
+
+rule "Recommend Wanhao Duplicator 5"
+    when
+        UserPreference(category == "main_question", value == "Big Build Volume")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "volume_size", value == "REALLY BIG")
+        UserPreference(category == "kit_or_assembled", value == "Assembled")
+    then
+        insert(new Recommendation("Wanhao Duplicator 5"));
+end
+
+rule "Recommend SeeMeCNC Rostock MAX v2"
+    when
+        UserPreference(category == "main_question", value == "Big Build Volume")
+        UserPreference(category == "affordability", value == "Yes")
+        UserPreference(category == "volume_size", value == "REALLY BIG")
+        UserPreference(category == "kit_or_assembled", value == "Kit")
+    then
+        insert(new Recommendation("SeeMeCNC Rostock MAX v2"));
+end
+
+// ----------- NO AFFORDABILITY -----------
+
+rule "Recommend MakerBot Replicator Z18"
+    when
+        UserPreference(category == "main_question", value == "Big Build Volume")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "opposed_to_makerbot", value == "No")
+    then
+        insert(new Recommendation("MakerBot Replicator Z18"));
+end
+
+rule "Recommend Leapfrog Creatr XL (Big Build Volume)"
+    when
+        UserPreference(category == "main_question", value == "Big Build Volume")
+        UserPreference(category == "affordability", value == "No")
+        UserPreference(category == "opposed_to_makerbot", value == "Yes")
+    then
+        insert(new Recommendation("Leapfrog Creatr XL"));
+end
+
+
+// ------------------------------------ Portability ------------------------------------
+
+rule "Ask if opposed to MakerBot (Portability)"
+    when
+        UserPreference(category == "main_question", value == "Portability")
+        not UserPreference(category == "opposed_to_makerbot")
+    then
+        List options = Arrays.asList("Yes", "No");
+        String answer = gui.AskOneChoice("Are you opposed to the idea of having a MakerBot?", options);
+        insert(new UserPreference("opposed_to_makerbot", answer));
+end
+
+rule "Recommend MakerBot Replicator Mini"
+    when
+        UserPreference(category == "main_question", value == "Portability")
+        UserPreference(category == "opposed_to_makerbot", value == "No")
+    then
+        insert(new Recommendation("MakerBot Replicator Mini"));
+end
+
+rule "Ask level of portability"
+    when
+        UserPreference(category == "main_question", value == "Portability")
+        UserPreference(category == "opposed_to_makerbot", value == "Yes")
+        not UserPreference(category == "portability_level")
+    then
+        List options = Arrays.asList("Foldable and battery operable", "Lightweight and small");
+        String answer = gui.AskOneChoice("What level of portable are we talking about...", options);
+        insert(new UserPreference("portability_level", answer));
+end
+
+rule "Recommend Portabee GO"
+    when
+        UserPreference(category == "main_question", value == "Portability")
+        UserPreference(category == "opposed_to_makerbot", value == "Yes")
+        UserPreference(category == "portability_level", value == "Foldable and battery operable")
+    then
+        insert(new Recommendation("Portabee GO"));
+end
+
+rule "Ask materials vs portability"
+    when
+        UserPreference(category == "main_question", value == "Portability")
+        UserPreference(category == "opposed_to_makerbot", value == "Yes")
+        UserPreference(category == "portability_level", value == "Lightweight and small")
+        not UserPreference(category == "materials_vs_portability")
+    then
+        List options = Arrays.asList("More materials", "Portability");
+        String answer = gui.AskOneChoice("Would you rather have the ability to print more materials or have a more portable printer?", options);
+        insert(new UserPreference("materials_vs_portability", answer));
+end
+
+rule "Recommend Deezmaker Bukito"
+    when
+        UserPreference(category == "main_question", value == "Portability")
+        UserPreference(category == "opposed_to_makerbot", value == "Yes")
+        UserPreference(category == "portability_level", value == "Lightweight and small")
+        UserPreference(category == "materials_vs_portability", value == "More materials")
+    then
+        insert(new Recommendation("Deezmaker Bukito"));
+end
+
+rule "Recommend Printrbot Simple Metal"
+    when
+        UserPreference(category == "main_question", value == "Portability")
+        UserPreference(category == "opposed_to_makerbot", value == "Yes")
+        UserPreference(category == "portability_level", value == "Lightweight and small")
+        UserPreference(category == "materials_vs_portability", value == "Portability")
+    then
+        insert(new Recommendation("Printrbot Simple Metal"));
+end
+
+
+rule "Show Final Recommendation"
+    when
+        Recommendation(name : printerName)
+    then
+    	List responses = Arrays.asList("My recommendation: ", "Best choice for you: ", "You should buy: ", "Your perfect 3D printer: ", "Ideal 3D printer just for you: ");
+    	int random = ThreadLocalRandom.current().nextInt(0, responses.size() - 1);
+        gui.ShowRecommendation("Recommended 3D Printer", responses.get(random) + name);
+end
